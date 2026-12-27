@@ -35,7 +35,8 @@ pip install -e ".[dev]"
 python scripts/make_sample_report.py data/sample/sahyadri_fy26.pdf   # fictional demo report
 filings ingest data/sample/sahyadri_fy26.pdf --chunk-size 40 --overlap 10
 filings ask "What dividend did the board recommend?"
-filings eval data/eval/sample_qa.jsonl
+filings ask "What was the EBITDA margin?" --doc sahyadri_fy26   # search one report only
+filings eval data/eval/sample_qa.jsonl                          # add --per-doc to scope each question
 pytest
 ```
 
@@ -55,6 +56,15 @@ The question file is JSONL, one labelled question per line:
 | Real annual reports (Milestone 2) | 100+ | BM25 vs dense vs hybrid | TBD | TBD | TBD |
 
 The smoke set is deliberately easy. It proves the pipeline works end to end. The meaningful numbers will come from real 200–400 page reports in Milestone 2.
+
+## Findings log
+
+**#1: Cross-document confusion and chart debris (FY26 reports: Asian Paints, Infosys, Titan; 1,147 pages).**
+Asking *"What was Titan's total income in FY26?"* over all three reports returned an Asian Paints chart page as the top hit. Three causes:
+annual reports rarely name themselves ("the Company"), so the company name barely helps pick the right report;
+chart axis text such as `FY22 FY22 FY23 FY23 … FY26` matches any question that mentions a year;
+and `Titan's` was tokenised into `titan` + `s`.
+Fixes: `--doc` / `--per-doc` to scope search to one report, a low-information filter that drops chart/table debris at ingest (`--keep-noise` disables it for ablations), and possessive stripping in the tokenizer.
 
 ## Roadmap
 

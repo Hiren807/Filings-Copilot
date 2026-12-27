@@ -51,13 +51,20 @@ def load_eval(path: str | Path) -> list[EvalItem]:
     return items
 
 
-def evaluate(index: BM25Index, items: list[EvalItem], ks: tuple[int, ...] = (1, 3, 5)) -> EvalReport:
+def evaluate(
+    index: BM25Index,
+    items: list[EvalItem],
+    ks: tuple[int, ...] = (1, 3, 5),
+    per_doc: bool = False,
+) -> EvalReport:
+    """Score retrieval. With per_doc=True each question searches only its own
+    document, which mirrors a UI where the user picks the company first."""
     max_k = max(ks)
     hits_at = {k: 0 for k in ks}
     rr_total = 0.0
     misses: list[str] = []
     for item in items:
-        results = index.search(item.question, k=max_k)
+        results = index.search(item.question, k=max_k, doc_id=item.doc_id if per_doc else None)
         rank = next(
             (
                 i
