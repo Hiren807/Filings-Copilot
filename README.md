@@ -50,26 +50,53 @@ The question file is JSONL, one labelled question per line:
 {"question": "What was the EBITDA margin?", "doc_id": "sahyadri_fy26", "pages": [2]}
 ```
 
-| Corpus | Questions | Method | Recall@1 | Recall@3 | MRR |
+### Results
+
+| Corpus | Questions | Method | Recall@1 | Recall@5 | MRR |
 |---|---|---|---|---|---|
 | Synthetic smoke set (5 pages) | 12 | BM25 | 1.000 | 1.000 | 1.000 |
-| Real annual reports (Milestone 2) | 100+ | BM25 vs dense vs hybrid | TBD | TBD | TBD |
+| **FY26 reports: Asian Paints, Infosys, Titan (1,149 pages)** | **39** | **BM25, 200-word chunks, one report** | **0.462** | **0.718** | **0.559** |
+| Same | 39 | BM25, searching all three reports | 0.333 | 0.667 | 0.458 |
+| Same | 39 | Dense / hybrid / reranker (M3) | TBD | TBD | TBD |
 
-The smoke set is deliberately easy. It proves the pipeline works end to end. The meaningful numbers will come from real 200–400 page reports in Milestone 2.
+Full ablation (chunk size × chart filter × scope): [`data/eval/results_fy26.md`](data/eval/results_fy26.md).
+
+### How the real question set was built
+
+[`data/eval/fy26_spec.jsonl`](data/eval/fy26_spec.jsonl) holds 39 questions (13 per company) with the answer and a regex that locates it in the report. [`scripts/label_eval.py`](scripts/label_eval.py) marks **every** page where the answer appears as correct, so a figure repeated in the highlights, the MD&A and the financial statements counts wherever retrieval finds it. Matches were spot-checked by hand, and two patterns were tightened (e.g. `2,249` matched a headcount *and* an unrelated investments balance). Patterns that matched more than 12 pages were rejected as too vague to test anything.
+
+The PDFs are not committed (copyright and size). To reproduce, download the three FY 2025-26 annual reports from the companies' investor-relations pages into `data/raw/` as `asianpaints_fy26.pdf`, `infosys_fy26.pdf` and `titan_fy26.pdf`, then run:
+
+```bash
+python scripts/label_eval.py data/eval/fy26_spec.jsonl data/raw data/eval/fy26_qa.jsonl
+python scripts/run_experiments.py data/raw data/eval/fy26_qa.jsonl
+```
 
 ## Findings log
 
-**#1: Cross-document confusion and chart debris (FY26 reports: Asian Paints, Infosys, Titan; 1,147 pages).**
+**#1: Cross-document confusion and chart debris (FY26 reports: Asian Paints, Infosys, Titan; 1,149 pages).**
 Asking *"What was Titan's total income in FY26?"* over all three reports returned an Asian Paints chart page as the top hit. Three causes:
 annual reports rarely name themselves ("the Company"), so the company name barely helps pick the right report;
 chart axis text such as `FY22 FY22 FY23 FY23 … FY26` matches any question that mentions a year;
 and `Titan's` was tokenised into `titan` + `s`.
 Fixes: `--doc` / `--per-doc` to scope search to one report, a low-information filter that drops chart/table debris at ingest (`--keep-noise` disables it for ablations), and possessive stripping in the tokenizer.
 
+**#2: First measured baseline (39 questions, 16 configurations).**
+- **Scoping to one report is the biggest win:** MRR rises from 0.458 to 0.559 at 200-word chunks. A real UI should ask "which company?" before searching.
+- **The chart filter had no measurable effect.** It removes under 1% of chunks and not a single score changed. It was built in response to one bad query, which shows why a single example is not an evaluation.
+- **Chunk size matters less than expected:** 80–200 words perform similarly; 40 words is clearly worst (Recall@5 0.641 vs 0.692–0.744).
+- **Why the 11 remaining misses fail:**
+  1. *Vocabulary mismatch:* "corporate social responsibility" never matches the "CSR Spend" figure; BM25 has no idea they mean the same thing.
+  2. *Headline numbers live in infographics:* "3,603 Number of Stores" or "3,28,594 Employees" is a few words, out-scored by narrative pages that repeat "stores" or "employees" many times.
+  3. *Generic terms:* "free cash flow" lands on dividend-policy pages that also define free cash flow.
+
+  Failure 1 is exactly what dense embeddings fix, and failure 2 is what a reranker fixes, which sets up M3.
+
 ## Roadmap
 
 - [x] **M1:** PDF ingestion, page-aware chunking, BM25, eval harness, CLI, tests, CI
-- [ ] **M2:** 3–5 real annual reports, 100+ labelled questions, chunk-size ablation table
+- [x] **M2:** 3 real annual reports (1,149 pages), 39 labelled questions, reproducible labelling, 16-configuration ablation
+- [ ] **M2.5:** Grow to 100+ questions, add harder multi-hop and table questions
 - [ ] **M3:** Dense embeddings + hybrid search (reciprocal rank fusion) + cross-encoder reranker, compared in one results table
 - [ ] **M4:** LLM answer generation with inline citations, plus faithfulness scoring
 - [ ] **M5:** FastAPI backend, web UI, Docker, live demo deployment
@@ -78,8 +105,9 @@ Fixes: `--doc` / `--per-doc` to scope search to one report, a low-information fi
 
 ```text
 src/filings_copilot/   library code
-scripts/               sample-data generator
-data/eval/             labelled question sets
+scripts/               sample-data generator, labelling and experiment scripts
+data/eval/             question specs, labelled question sets, results
+data/raw/              your downloaded PDFs (gitignored)
 tests/                 unit + end-to-end tests (includes a quality regression guard)
 ```
 

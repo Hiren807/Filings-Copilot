@@ -1,0 +1,39 @@
+{"doc_id": "titan_fy26", "question": "What was Titan's standalone total income for FY 2025-26?", "answer": "Rs 78,089 crore", "pattern": "78,089"}
+{"doc_id": "titan_fy26", "question": "What was the consolidated total income of Titan for the year ended March 2026?", "answer": "Rs 88,136 crore", "pattern": "88,136"}
+{"doc_id": "titan_fy26", "question": "How much profit after tax did Titan report on a standalone basis?", "answer": "Rs 4,630 crore", "pattern": "4,630 crore Profit After Tax"}
+{"doc_id": "titan_fy26", "question": "What final dividend per share has the Board proposed for FY26?", "answer": "Rs 15 per equity share", "pattern": "dividend of\\W{0,3}15\\b"}
+{"doc_id": "titan_fy26", "question": "How many stores did Titan operate at the end of the year?", "answer": "3,603", "pattern": "3,603"}
+{"doc_id": "titan_fy26", "question": "How many members does the Encircle loyalty programme have?", "answer": "49 million", "pattern": "49 million Encircle"}
+{"doc_id": "titan_fy26", "question": "What was the total income of the Watches division and how much did it grow?", "answer": "Rs 5,267 crore, up about 14%", "pattern": "5,267 crore|Watches 5,267"}
+{"doc_id": "titan_fy26", "question": "What total income did the EyeCare division achieve?", "answer": "Rs 916 crore", "pattern": "\\b916 crore|Eyecare 916"}
+{"doc_id": "titan_fy26", "question": "What was CaratLane's total income in the year?", "answer": "Rs 4,702 crore", "pattern": "4,702 crore"}
+{"doc_id": "titan_fy26", "question": "By how much did the jewellery business grow its total income?", "answer": "34%", "pattern": "Jewellery division delivered.{0,80}34%"}
+{"doc_id": "titan_fy26", "question": "How much did Titan spend on corporate social responsibility?", "answer": "Rs 90 crore", "pattern": "90 crore (Total )?CSR|CSR Spend H Crore 90"}
+{"doc_id": "titan_fy26", "question": "What is the overall employee attrition rate at Titan?", "answer": "9.1%", "pattern": "Attrition - Overall % 9\\.1"}
+{"doc_id": "titan_fy26", "question": "How many women employees does Titan have on its rolls?", "answer": "2,249 (about 30% of the workforce)", "pattern": "2,249 (Number of Women|27%)|Female( Nos\\.)? 2,249"}
+{"doc_id": "infosys_fy26", "question": "What were Infosys's total revenues in fiscal 2026?", "answer": "Rs 1,78,650 crore", "pattern": "1,78,650"}
+{"doc_id": "infosys_fy26", "question": "What was the net profit attributable to owners in FY 2026?", "answer": "Rs 29,440 crore", "pattern": "29,440"}
+{"doc_id": "infosys_fy26", "question": "How many employees does Infosys have?", "answer": "3,28,594", "pattern": "3,28,594"}
+{"doc_id": "infosys_fy26", "question": "How many active clients does Infosys serve?", "answer": "1,965", "pattern": "1,965 (Active|Total no)"}
+{"doc_id": "infosys_fy26", "question": "What was the adjusted operating margin for the year?", "answer": "21.0%", "pattern": "adjusted operating margin of 21%|21\\.0% Adjusted operating margin"}
+{"doc_id": "infosys_fy26", "question": "What was the total contract value of large deals won last year?", "answer": "US$14.9 billion", "pattern": "14\\.9 billion"}
+{"doc_id": "infosys_fy26", "question": "What final dividend per share was announced for the year?", "answer": "Rs 25 per share (total Rs 48 including interim Rs 23)", "pattern": "final dividend of\\W{0,3}25\\b"}
+{"doc_id": "infosys_fy26", "question": "What was the size and price of the share buyback completed?", "answer": "Rs 18,000 crore at Rs 1,800 per share", "pattern": "18,000 cr"}
+{"doc_id": "infosys_fy26", "question": "What percentage of the Infosys workforce are women?", "answer": "39.5%", "pattern": "39\\.5% Women"}
+{"doc_id": "infosys_fy26", "question": "How much did Infosys spend on CSR globally?", "answer": "Rs 666 crore", "pattern": "666 cr"}
+{"doc_id": "infosys_fy26", "question": "How many fresh graduates were hired during the year?", "answer": "Over 20,000", "pattern": "20,000\\+? (Fresh|college) graduates"}
+{"doc_id": "infosys_fy26", "question": "What was free cash flow for fiscal 2026?", "answer": "Rs 33,097 crore (US$3.7 billion)", "pattern": "33,097|3\\.7 billion in free cash flow"}
+{"doc_id": "infosys_fy26", "question": "What were basic earnings per share for fiscal 2026?", "answer": "Rs 71.58", "pattern": "71\\.58"}
+{"doc_id": "asianpaints_fy26", "question": "What was Asian Paints' standalone revenue from sale of products and services?", "answer": "Rs 30,680.2 crore", "pattern": "30,680\\.2"}
+{"doc_id": "asianpaints_fy26", "question": "What EBITDA did Asian Paints report for FY 2025-26?", "answer": "Rs 7,113.1 crore", "pattern": "7,113\\.1"}
+{"doc_id": "asianpaints_fy26", "question": "What was the standalone net profit for the year?", "answer": "Rs 4,244.2 crore", "pattern": "4,244\\.2"}
+{"doc_id": "asianpaints_fy26", "question": "What were Asian Paints' basic earnings per share?", "answer": "Rs 44.27", "pattern": "44\\.27"}
+{"doc_id": "asianpaints_fy26", "question": "What final dividend has the Board recommended per equity share?", "answer": "Rs 23", "pattern": "final dividend of ₹ ?23\\b"}
+{"doc_id": "asianpaints_fy26", "question": "What is Asian Paints' installed decorative paint manufacturing capacity in India?", "answer": "2,290,000 KL per annum", "pattern": "2,290,000 KL"}
+{"doc_id": "asianpaints_fy26", "question": "What was volume growth in the India decorative paints business?", "answer": "8.7%", "pattern": "volume growth stood at 8\\.7%"}
+{"doc_id": "asianpaints_fy26", "question": "How many paint manufacturing plants does Asian Paints have worldwide?", "answer": "25 plants across 14 countries", "pattern": "25 paint manufacturing plants|25\\^? In-house paint manufacturing"}
+{"doc_id": "asianpaints_fy26", "question": "How many Beautiful Homes stores are there across India?", "answer": "74", "pattern": "74 Beautiful Homes stores"}
+{"doc_id": "asianpaints_fy26", "question": "How much was spent on CSR activities?", "answer": "Rs 114.6 crore", "pattern": "114\\.6 Crores"}
+{"doc_id": "asianpaints_fy26", "question": "What was the free cash flow generated during the year?", "answer": "Rs 5,566.7 crore", "pattern": "5,566\\.7"}
+{"doc_id": "asianpaints_fy26", "question": "Where was the new white cement plant commissioned?", "answer": "Fujairah, UAE", "pattern": "White Cement plant in Fujairah"}
+{"doc_id": "asianpaints_fy26", "question": "How many new retail touchpoints were added in the year?", "answer": "Nearly 6,000", "pattern": "6,000 new retail touchpoints"}
