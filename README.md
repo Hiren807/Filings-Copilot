@@ -1,6 +1,6 @@
 # Filings Copilot
 
-![CI](https://github.com/<your-username>/filings-copilot/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Hiren807/Filings-Copilot/actions/workflows/ci.yml/badge.svg)
 
 Ask questions of Indian company annual reports and get answers **with page-level citations**, backed by an evaluation harness that measures retrieval quality instead of guessing at it.
 
@@ -28,7 +28,7 @@ Most "chat with your PDF" demos never ask whether the retrieved passages are act
 ## Quickstart
 
 ```bash
-git clone https://github.com/<your-username>/filings-copilot && cd filings-copilot
+git clone https://github.com/Hiren807/Filings-Copilot && cd filings-copilot
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
