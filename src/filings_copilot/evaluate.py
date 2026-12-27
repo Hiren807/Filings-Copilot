@@ -12,7 +12,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .index import BM25Index
+from .hybrid import Retriever
 
 
 @dataclass(frozen=True)
@@ -52,7 +52,7 @@ def load_eval(path: str | Path) -> list[EvalItem]:
 
 
 def evaluate(
-    index: BM25Index,
+    index: Retriever,
     items: list[EvalItem],
     ks: tuple[int, ...] = (1, 3, 5),
     per_doc: bool = False,

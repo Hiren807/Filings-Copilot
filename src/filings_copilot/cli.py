@@ -13,6 +13,30 @@ from .index import BM25Index, is_low_information
 from .ingest import load_pdf_pages
 
 DEFAULT_INDEX = Path("index.json")
+METHODS = ("bm25", "dense", "hybrid")
+
+
+def embedding_cache_path(index_path: Path, model_name: str) -> Path:
+    slug = model_name.replace("/", "__")
+    return index_path.with_name(f"{index_path.stem}.{slug}.npz")
+
+
+def make_retriever(index_path: Path, method: str, model_name: str):
+    """Build the requested retriever over the chunks stored in index_path."""
+    bm25 = BM25Index.load(index_path)
+    if method == "bm25":
+        return bm25
+    from .dense import DenseIndex, load_encoders
+    from .hybrid import HybridRetriever
+
+    encode_passages, encode_queries = load_encoders(model_name)
+    dense, cached = DenseIndex.build_cached(
+        bm25.chunks, embedding_cache_path(index_path, model_name), model_name,
+        encode_passages, encode_queries,
+    )
+    if not cached:
+        print(f"Embedded {len(dense)} chunks with {model_name} (cached for next time)", file=sys.stderr)
+    return dense if method == "dense" else HybridRetriever([bm25, dense])
 
 
 def cmd_ingest(args: argparse.Namespace) -> int:
@@ -35,7 +59,7 @@ def cmd_ingest(args: argparse.Namespace) -> int:
 
 
 def cmd_ask(args: argparse.Namespace) -> int:
-    index = BM25Index.load(args.index)
+    index = make_retriever(args.index, args.method, args.model)
     try:
         hits = index.search(args.question, k=args.k, doc_id=args.doc)
     except ValueError as e:
@@ -51,7 +75,8 @@ def cmd_ask(args: argparse.Namespace) -> int:
 
 
 def cmd_eval(args: argparse.Namespace) -> int:
-    report = evaluate(BM25Index.load(args.index), load_eval(args.qa), per_doc=args.per_doc)
+    index = make_retriever(args.index, args.method, args.model)
+    report = evaluate(index, load_eval(args.qa), per_doc=args.per_doc)
     print(report.to_markdown())
     if report.misses:
         print(f"\nMissed ({len(report.misses)}):")
@@ -79,6 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("-k", type=int, default=3)
     ask.add_argument("--doc", help="Search only this document, e.g. titan_fy26")
     ask.add_argument("--index", type=Path, default=DEFAULT_INDEX)
+    _add_method_args(ask)
     ask.set_defaults(func=cmd_ask)
 
     ev = sub.add_parser("eval", help="Score retrieval against a labelled JSONL question set")
@@ -87,8 +113,16 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument(
         "--per-doc", action="store_true", help="Search only each question's own document"
     )
+    _add_method_args(ev)
     ev.set_defaults(func=cmd_eval)
     return p
+
+
+def _add_method_args(parser: argparse.ArgumentParser) -> None:
+    from .dense import DEFAULT_MODEL
+
+    parser.add_argument("--method", choices=METHODS, default="bm25", help="Retrieval method")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="Embedding model for dense/hybrid")
 
 
 def main(argv: list[str] | None = None) -> int:

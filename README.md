@@ -15,15 +15,17 @@ $ filings ask "How was capex funded?" -k 1
 
 Most "chat with your PDF" demos never ask whether the retrieved passages are actually right. This project treats retrieval as something to measure: every change to chunking, embeddings or ranking gets scored against a hand-labelled question set, and CI fails if quality drops.
 
-## Status: Milestone 1 (retrieval core) ✅
+## Components
 
 | Component | What it does |
 |---|---|
 | `ingest.py` | Extracts PDF text page by page and cleans hyphenation and whitespace |
 | `chunking.py` | Overlapping word windows that never cross a page boundary, so citations stay exact |
 | `index.py` | BM25 written from scratch with NumPy, used as the lexical baseline |
-| `evaluate.py` | Recall@k and MRR against a JSONL question set |
-| `cli.py` | `filings ingest`, `filings ask`, `filings eval` |
+| `dense.py` | Embedding retrieval (default `BAAI/bge-small-en-v1.5`) with a fingerprinted embedding cache |
+| `hybrid.py` | Reciprocal rank fusion of BM25 and dense rankings |
+| `evaluate.py` | Recall@k and MRR against a JSONL question set, for any retriever |
+| `cli.py` | `filings ingest`, `filings ask`, `filings eval`, each with `--method bm25\|dense\|hybrid` |
 
 ## Quickstart
 
@@ -37,6 +39,10 @@ filings ingest data/sample/sahyadri_fy26.pdf --chunk-size 40 --overlap 10
 filings ask "What dividend did the board recommend?"
 filings ask "What was the EBITDA margin?" --doc sahyadri_fy26   # search one report only
 filings eval data/eval/sample_qa.jsonl                          # add --per-doc to scope each question
+
+# Dense and hybrid retrieval (optional, downloads a ~130 MB model on first use)
+pip install -e ".[dense]"
+filings ask "How much was spent on CSR?" --method hybrid --doc sahyadri_fy26
 pytest
 ```
 
@@ -57,7 +63,7 @@ The question file is JSONL, one labelled question per line:
 | Synthetic smoke set (5 pages) | 12 | BM25 | 1.000 | 1.000 | 1.000 |
 | **FY26 reports: Asian Paints, Infosys, Titan (1,149 pages)** | **39** | **BM25, 200-word chunks, one report** | **0.462** | **0.718** | **0.559** |
 | Same | 39 | BM25, searching all three reports | 0.333 | 0.667 | 0.458 |
-| Same | 39 | Dense / hybrid / reranker (M3) | TBD | TBD | TBD |
+| Same | 39 | Dense and hybrid (M3), run `scripts/compare_retrievers.py` | TBD | TBD | TBD |
 
 Full ablation (chunk size × chart filter × scope): [`data/eval/results_fy26.md`](data/eval/results_fy26.md).
 
@@ -70,6 +76,7 @@ The PDFs are not committed (copyright and size). To reproduce, download the thre
 ```bash
 python scripts/label_eval.py data/eval/fy26_spec.jsonl data/raw data/eval/fy26_qa.jsonl
 python scripts/run_experiments.py data/raw data/eval/fy26_qa.jsonl
+python scripts/compare_retrievers.py data/raw data/eval/fy26_qa.jsonl   # needs the [dense] extra
 ```
 
 ## Findings log
@@ -97,7 +104,8 @@ Fixes: `--doc` / `--per-doc` to scope search to one report, a low-information fi
 - [x] **M1:** PDF ingestion, page-aware chunking, BM25, eval harness, CLI, tests, CI
 - [x] **M2:** 3 real annual reports (1,149 pages), 39 labelled questions, reproducible labelling, 16-configuration ablation
 - [ ] **M2.5:** Grow to 100+ questions, add harder multi-hop and table questions
-- [ ] **M3:** Dense embeddings + hybrid search (reciprocal rank fusion) + cross-encoder reranker, compared in one results table
+- [ ] **M3:** Dense embeddings + hybrid search (reciprocal rank fusion), compared in one results table *(code and tests done; benchmark run pending)*
+- [ ] **M3.5:** Cross-encoder reranker over the hybrid top 50
 - [ ] **M4:** LLM answer generation with inline citations, plus faithfulness scoring
 - [ ] **M5:** FastAPI backend, web UI, Docker, live demo deployment
 
