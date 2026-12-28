@@ -63,9 +63,10 @@ The question file is JSONL, one labelled question per line:
 | Synthetic smoke set (5 pages) | 12 | BM25 | 1.000 | 1.000 | 1.000 |
 | **FY26 reports: Asian Paints, Infosys, Titan (1,149 pages)** | **39** | **BM25, 200-word chunks, one report** | **0.462** | **0.718** | **0.559** |
 | Same | 39 | BM25, searching all three reports | 0.333 | 0.667 | 0.458 |
-| Same | 39 | Dense and hybrid (M3), run `scripts/compare_retrievers.py` | TBD | TBD | TBD |
+| Same | 39 | Dense (bge-small), 120-word chunks, one report | 0.436 | 0.744 | 0.552 |
+| Same | 39 | **Hybrid BM25 + dense (RRF), 120-word chunks, one report** | **0.538** | **0.872** | **0.652** |
 
-Full ablation (chunk size × chart filter × scope): [`data/eval/results_fy26.md`](data/eval/results_fy26.md).
+Full ablations: BM25 in [`data/eval/results_fy26.md`](data/eval/results_fy26.md), BM25 vs dense vs hybrid with per-question ranks in [`data/eval/results_m3.md`](data/eval/results_m3.md).
 
 ### How the real question set was built
 
@@ -99,12 +100,20 @@ Fixes: `--doc` / `--per-doc` to scope search to one report, a low-information fi
 
   Failure 1 is exactly what dense embeddings fix, and failure 2 is what a reranker fixes, which sets up M3.
 
+**#3: Dense and hybrid retrieval (M3).**
+- **Hybrid wins clearly:** at 120-word chunks scoped to one report, Recall@5 rises from 0.744 (BM25) to **0.872** and MRR from 0.539 to **0.652**. Only 5 of 39 questions now miss the top 5, down from 10.
+- **The two methods fail on different questions**, which is why fusion works. Dense fixed 6 BM25 misses (e.g. "How many employees does Infosys have?" went from rank 10 to 1; Watches income from 10 to 2) but lost 7 BM25 hits, mostly exact figures such as EPS, EBITDA and large-deal TCV, where keyword matching on numbers is hard to beat.
+- **Dense prefers smaller chunks:** at 200 words it falls behind BM25 (MRR 0.488 vs 0.570). Long chunks of number-heavy tables blur into one embedding, and many exceed what the model reads well. Hybrid inherits the drop (0.518), so the default should be 120 words for dense and hybrid.
+- **Still unsolved:** "CSR" questions for Titan and Asian Paints, Titan's store count, and Asian Paints' free cash flow. The answers sit in infographic fragments; that is the target for the reranker (M3.5).
+- *Cost note:* embedding ~11,000 chunks with bge-small took hours on a laptop CPU; embeddings are cached, so this is paid once.
+- *Reproducibility note:* BM25 at 200 words scored MRR 0.570 here vs 0.559 in M2, because a different pypdf version split the text into 4,168 vs 4,178 chunks. Pinning dependency versions is on the list.
+
 ## Roadmap
 
 - [x] **M1:** PDF ingestion, page-aware chunking, BM25, eval harness, CLI, tests, CI
 - [x] **M2:** 3 real annual reports (1,149 pages), 39 labelled questions, reproducible labelling, 16-configuration ablation
 - [ ] **M2.5:** Grow to 100+ questions, add harder multi-hop and table questions
-- [ ] **M3:** Dense embeddings + hybrid search (reciprocal rank fusion), compared in one results table *(code and tests done; benchmark run pending)*
+- [x] **M3:** Dense embeddings + hybrid search (reciprocal rank fusion): Recall@5 0.744 → 0.872, MRR 0.539 → 0.652
 - [ ] **M3.5:** Cross-encoder reranker over the hybrid top 50
 - [ ] **M4:** LLM answer generation with inline citations, plus faithfulness scoring
 - [ ] **M5:** FastAPI backend, web UI, Docker, live demo deployment
