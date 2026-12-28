@@ -74,6 +74,27 @@ def cmd_ask(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_answer(args: argparse.Namespace) -> int:
+    from .answer import ExtractiveAnswerer, LLMAnswerer, anthropic_completion, ollama_completion
+
+    retriever = make_retriever(args.index, args.method, args.model)
+    try:
+        hits = retriever.search(args.question, k=args.k, doc_id=args.doc)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
+    if args.answerer == "extractive":
+        answerer = ExtractiveAnswerer()
+    else:
+        backend = anthropic_completion if args.answerer == "anthropic" else ollama_completion
+        answerer = LLMAnswerer(backend(args.llm_model) if args.llm_model else backend())
+    a = answerer.answer(args.question, hits)
+    print(textwrap.fill(a.text, 96))
+    if hits:
+        print("\nSources: " + ", ".join(f"{h.chunk.doc_id} p.{h.chunk.page}" for h in hits))
+    return 0
+
+
 def cmd_eval(args: argparse.Namespace) -> int:
     index = make_retriever(args.index, args.method, args.model)
     report = evaluate(index, load_eval(args.qa), per_doc=args.per_doc)
@@ -106,6 +127,16 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("--index", type=Path, default=DEFAULT_INDEX)
     _add_method_args(ask)
     ask.set_defaults(func=cmd_ask)
+
+    ans = sub.add_parser("answer", help="Answer a question with page citations")
+    ans.add_argument("question")
+    ans.add_argument("-k", type=int, default=5)
+    ans.add_argument("--doc", help="Search only this document")
+    ans.add_argument("--index", type=Path, default=DEFAULT_INDEX)
+    ans.add_argument("--answerer", choices=["extractive", "anthropic", "ollama"], default="extractive")
+    ans.add_argument("--llm-model", help="Override the LLM model name")
+    _add_method_args(ans)
+    ans.set_defaults(func=cmd_answer)
 
     ev = sub.add_parser("eval", help="Score retrieval against a labelled JSONL question set")
     ev.add_argument("qa", type=Path)

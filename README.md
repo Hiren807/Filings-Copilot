@@ -25,6 +25,7 @@ Most "chat with your PDF" demos never ask whether the retrieved passages are act
 | `dense.py` | Embedding retrieval (default `BAAI/bge-small-en-v1.5`) with a fingerprinted embedding cache |
 | `hybrid.py` | Reciprocal rank fusion of BM25 and dense rankings |
 | `evaluate.py` | Recall@k and MRR against a JSONL question set, for any retriever |
+| `answer.py` | Cited answers: an extractive baseline and an LLM answerer (Anthropic API or local Ollama) that must cite `[p.N]` or say "not found" |
 | `cli.py` | `filings ingest`, `filings ask`, `filings eval`, each with `--method bm25\|dense\|hybrid` |
 
 ## Quickstart
@@ -43,6 +44,10 @@ filings eval data/eval/sample_qa.jsonl                          # add --per-doc 
 # Dense and hybrid retrieval (optional, downloads a ~130 MB model on first use)
 pip install -e ".[dense]"
 filings ask "How much was spent on CSR?" --method hybrid --doc sahyadri_fy26
+
+# Cited answers
+filings answer "What dividend did the board recommend?"                      # extractive, offline
+ANTHROPIC_API_KEY=... filings answer "What was EBITDA?" --answerer anthropic   # or --answerer ollama
 pytest
 ```
 
@@ -108,6 +113,16 @@ Fixes: `--doc` / `--per-doc` to scope search to one report, a low-information fi
 - *Cost note:* embedding ~11,000 chunks with bge-small took hours on a laptop CPU; embeddings are cached, so this is paid once.
 - *Reproducibility note:* BM25 at 200 words scored MRR 0.570 here vs 0.559 in M2, because a different pypdf version split the text into 4,168 vs 4,178 chunks. Pinning dependency versions is on the list.
 
+**#4: Answers, not just pages (M4, extractive baseline).**
+Scored end to end with [`scripts/eval_answers.py`](scripts/eval_answers.py): an answer counts as *grounded* only if it contains the gold figure **and** cites a page that really contains it.
+
+| Retrieval | Answerer | Gold page retrieved | Answer accuracy | Citation accuracy | Grounded | Abstained |
+|---|---|---|---|---|---|---|
+| BM25, 120 words, top-5 | Extractive (best sentence) | 0.744 | 0.513 | 0.615 | 0.513 | 0.000 |
+| Hybrid, 120 words, top-5 | LLM | TBD | TBD | TBD | TBD | TBD |
+
+The extractive baseline needs no model and answers half the questions correctly with a correct citation. But it **never abstains**: the other half are confident wrong answers. An LLM answerer is instructed to say "not found" instead, so the target is higher grounded accuracy *and* fewer wrong answers.
+
 ## Roadmap
 
 - [x] **M1:** PDF ingestion, page-aware chunking, BM25, eval harness, CLI, tests, CI
@@ -115,7 +130,7 @@ Fixes: `--doc` / `--per-doc` to scope search to one report, a low-information fi
 - [ ] **M2.5:** Grow to 100+ questions, add harder multi-hop and table questions
 - [x] **M3:** Dense embeddings + hybrid search (reciprocal rank fusion): Recall@5 0.744 → 0.872, MRR 0.539 → 0.652
 - [ ] **M3.5:** Cross-encoder reranker over the hybrid top 50
-- [ ] **M4:** LLM answer generation with inline citations, plus faithfulness scoring
+- [ ] **M4:** Cited answer generation scored for accuracy, citation accuracy and abstention *(extractive baseline done; LLM run pending)*
 - [ ] **M5:** FastAPI backend, web UI, Docker, live demo deployment
 
 ## Project layout
